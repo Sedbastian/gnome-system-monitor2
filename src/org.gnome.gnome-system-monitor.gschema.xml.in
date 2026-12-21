@@ -146,6 +146,13 @@
       </description>
     </key>
 
+    <key name="gpu-color" type="s">
+      <default>'#c061cb'
+      </default>
+      <summary>Default graph GPU color
+      </summary>
+    </key>
+
     <key name="mem-color" type="s">
       <default>'#e01b24'
       </default>

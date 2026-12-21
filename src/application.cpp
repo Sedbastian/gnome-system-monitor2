@@ -72,6 +72,7 @@ cb_draw_smooth_changed (Gio::Settings& settings,
 {
   app->config.draw_smooth = settings.get_boolean (key);
   app->cpu_graph->clear_background ();
+  app->gpu_graph->clear_background ();
   app->mem_graph->clear_background ();
   app->net_graph->clear_background ();
   app->disk_graph->clear_background ();
@@ -126,6 +127,8 @@ cb_timeouts_changed (Gio::Settings& settings,
       app->config.graph_update_interval = settings.get_int (key);
       load_graph_change_speed (app->cpu_graph,
                                app->config.graph_update_interval);
+      load_graph_change_speed (app->gpu_graph,
+                               app->config.graph_update_interval);
       load_graph_change_speed (app->mem_graph,
                                app->config.graph_update_interval);
       load_graph_change_speed (app->net_graph,
@@ -160,6 +163,7 @@ cb_data_points_changed (Gio::Settings& settings,
                               app->config.graph_data_points) + 2;
 
   load_graph_change_num_points (app->cpu_graph, stored, visible);
+  load_graph_change_num_points (app->gpu_graph, stored, visible);
   load_graph_change_num_points (app->mem_graph, stored, visible);
   load_graph_change_num_points (app->net_graph, stored, visible);
   load_graph_change_num_points (app->disk_graph, stored, visible);
@@ -229,7 +233,12 @@ cb_color_changed (Gio::Settings& settings,
 
   auto color = settings.get_string (key);
 
-  if (key == GSM_SETTING_MEM_COLOR)
+  if (key == GSM_SETTING_GPU_COLOR)
+    {
+      gdk_rgba_parse (&app->config.gpu_color, color.c_str ());
+      app->gpu_graph->colors.at (0) = app->config.gpu_color;
+    }
+  else if (key == GSM_SETTING_MEM_COLOR)
     {
       gdk_rgba_parse (&app->config.mem_color, color.c_str ());
       app->mem_graph->colors.at (0) = app->config.mem_color;
@@ -341,6 +350,10 @@ GsmApplication::load_settings ()
 
   apply_cpu_color_settings (*this->settings.operator-> (), this);
 
+  auto gpu_color = this->settings->get_string (GSM_SETTING_GPU_COLOR);
+
+  gdk_rgba_parse (&config.gpu_color, gpu_color.empty () ? "#c061cb" : gpu_color.c_str ());
+
   auto mem_color = this->settings->get_string (GSM_SETTING_MEM_COLOR);
 
   gdk_rgba_parse (&config.mem_color, mem_color.empty () ? "#000000ff0082" : mem_color.c_str ());
@@ -370,7 +383,7 @@ GsmApplication::load_settings ()
                 cb_color_changed (*this->settings.operator-> (), key, this);
               };
 
-  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
+  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_GPU_COLOR, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
     this->settings->signal_changed (k).connect (cbcc);
 }
 
@@ -402,6 +415,7 @@ GsmApplication::GsmApplication()
   frequency (0U),
 
   cpu_graph (NULL),
+  gpu_graph (NULL),
   mem_graph (NULL),
   net_graph (NULL),
   disk_graph (NULL),

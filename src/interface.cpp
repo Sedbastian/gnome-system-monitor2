@@ -41,6 +41,7 @@
 #include "load-graph.h"
 #include "util.h"
 #include "disks.h"
+#include "gpu.h"
 #include "settings-keys.h"
 #include "legacy/gsm_color_button.h"
 
@@ -215,6 +216,15 @@ change_settings_color (Gio::Settings&  settings,
 }
 
 static void
+cb_gpu_color_changed (GsmColorButton *cp,
+                      gpointer        data)
+{
+  GsmApplication *app = (GsmApplication *) data;
+
+  change_settings_color (*app->settings.operator-> (), GSM_SETTING_GPU_COLOR, cp);
+}
+
+static void
 cb_mem_color_changed (GsmColorButton *cp,
                       gpointer        data)
 {
@@ -340,14 +350,14 @@ static void
 create_sys_view (GsmApplication *app,
                  GtkBuilder     *builder)
 {
-  GtkBox *cpu_graph_box, *mem_graph_box, *net_graph_box, *disk_graph_box;
-  GtkExpander *cpu_expander, *mem_expander, *net_expander, *disk_expander;
+  GtkBox *cpu_graph_box, *gpu_graph_box, *mem_graph_box, *net_graph_box, *disk_graph_box;
+  GtkExpander *cpu_expander, *gpu_expander, *mem_expander, *net_expander, *disk_expander;
   GtkLabel *label, *cpu_label;
   GtkBox *entry;
   GsmColorButton *color_picker;
   GtkCssProvider *provider;
 
-  LoadGraph *cpu_graph, *mem_graph, *net_graph, *disk_graph;
+  LoadGraph *cpu_graph, *gpu_graph, *mem_graph, *net_graph, *disk_graph;
 
   gint i;
   gchar *title_text;
@@ -418,6 +428,33 @@ create_sys_view (GsmApplication *app,
     }
 
   app->cpu_graph = cpu_graph;
+
+  /* The GPU box, only if there is a GPU to read */
+
+  gpu_graph_box = GTK_BOX (gtk_builder_get_object (builder, "gpu_graph_box"));
+  gpu_expander = GTK_EXPANDER (gtk_builder_get_object (builder, "gpu_expander"));
+  g_object_bind_property (gpu_expander, "expanded", gpu_expander, "vexpand", G_BINDING_DEFAULT);
+  gtk_widget_set_visible (GTK_WIDGET (gpu_expander), gpu_is_available ());
+
+  gpu_graph = new LoadGraph (LOAD_GRAPH_GPU);
+  gtk_widget_set_size_request (GTK_WIDGET (load_graph_get_widget (gpu_graph)), -1, 70);
+  gtk_box_prepend (gpu_graph_box,
+                   GTK_WIDGET (load_graph_get_widget (gpu_graph)));
+
+  entry = legend_entry_new (GTK_BOX (gtk_builder_get_object (builder, "gpu_legend")));
+
+  color_picker = gsm_color_button_new (&gpu_graph->colors.at (0), GSMCP_TYPE_CPU);
+  gtk_widget_set_valign (GTK_WIDGET (color_picker), GTK_ALIGN_CENTER);
+  g_signal_connect (G_OBJECT (color_picker), "color-set",
+                    G_CALLBACK (cb_gpu_color_changed), app);
+  title_text = g_strdup_printf (title_template, _("GPU"));
+  gsm_color_button_set_title (color_picker, title_text);
+  g_free (title_text);
+
+  gtk_box_append (entry, GTK_WIDGET (color_picker));
+  gtk_box_append (entry, GTK_WIDGET (load_graph_get_labels (gpu_graph)->gpu));
+
+  app->gpu_graph = gpu_graph;
 
   /** The memory box */
 
@@ -556,7 +593,7 @@ create_sys_view (GsmApplication *app,
 
   app->disk_graph = disk_graph;
 
-  /* One x axis for the whole page, under the last graph. Any of the four
+  /* One x axis for the whole page, under the last graph. Any of the
      graphs would do to take the geometry from; they are all the same. */
   gtk_box_append (GTK_BOX (gtk_builder_get_object (builder, "res_box")),
                   load_graph_create_time_axis (cpu_graph));
@@ -564,9 +601,10 @@ create_sys_view (GsmApplication *app,
   /* And one scrollbar under it, to look back through the history of all of them */
   gtk_box_append (GTK_BOX (gtk_builder_get_object (builder, "res_box")),
                   load_graph_create_history_scrollbar (cpu_graph,
-                                                       { cpu_graph, mem_graph, net_graph, disk_graph }));
+                                                       { cpu_graph, gpu_graph, mem_graph, net_graph, disk_graph }));
 
   legend_forward_scroll (builder, "cpu_legend_scroller");
+  legend_forward_scroll (builder, "gpu_legend_scroller");
   legend_forward_scroll (builder, "mem_legend_scroller");
   legend_forward_scroll (builder, "net_legend_scroller");
   legend_forward_scroll (builder, "disk_legend_scroller");
@@ -865,6 +903,7 @@ update_page_activities (GsmApplication *app)
   if (strcmp (current_page, "resources") == 0)
     {
       load_graph_start (app->cpu_graph);
+      load_graph_start (app->gpu_graph);
       load_graph_start (app->mem_graph);
       load_graph_start (app->net_graph);
       load_graph_start (app->disk_graph);
@@ -872,6 +911,7 @@ update_page_activities (GsmApplication *app)
   else
     {
       load_graph_stop (app->cpu_graph);
+      load_graph_stop (app->gpu_graph);
       load_graph_stop (app->mem_graph);
       load_graph_stop (app->net_graph);
       load_graph_stop (app->disk_graph);
@@ -923,6 +963,7 @@ cb_main_window_suspended (GtkWindow*,
       else if (current_page == "resources")
         {
           load_graph_stop (app->cpu_graph);
+          load_graph_stop (app->gpu_graph);
           load_graph_stop (app->mem_graph);
           load_graph_stop (app->net_graph);
           load_graph_stop (app->disk_graph);
@@ -942,6 +983,7 @@ cb_main_window_suspended (GtkWindow*,
       else if (current_page == "resources")
         {
           load_graph_start (app->cpu_graph);
+          load_graph_start (app->gpu_graph);
           load_graph_start (app->mem_graph);
           load_graph_start (app->net_graph);
           load_graph_start (app->disk_graph);

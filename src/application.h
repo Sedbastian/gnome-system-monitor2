@@ -38,6 +38,7 @@ struct ProcConfig
     graph_data_points (0),
     graph_history_points (0),
     graph_keep_all_history (false),
+    gpu_color (),
     mem_color (),
     swap_color (),
     net_in_color (),
@@ -67,6 +68,7 @@ struct ProcConfig
   int graph_history_points;
   bool graph_keep_all_history;
   GdkRGBA cpu_color[GLIBTOP_NCPU];
+  GdkRGBA gpu_color;
   GdkRGBA mem_color;
   GdkRGBA swap_color;
   GdkRGBA net_in_color;
@@ -263,6 +265,7 @@ guint64 cpu_total_time_last;
 unsigned frequency;
 
 LoadGraph        *cpu_graph;
+LoadGraph        *gpu_graph;
 LoadGraph        *mem_graph;
 LoadGraph        *net_graph;
 LoadGraph        *disk_graph;

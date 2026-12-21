@@ -23,6 +23,7 @@
 #define GSM_SETTING_PROCESS_MEMORY_IN_IEC   "process-memory-in-iec"
 #define GSM_SETTING_GRAPH_UPDATE_INTERVAL   "graph-update-interval"
 #define GSM_SETTING_CPU_COLORS              "cpu-colors"
+#define GSM_SETTING_GPU_COLOR               "gpu-color"
 #define GSM_SETTING_MEM_COLOR               "mem-color"
 #define GSM_SETTING_SWAP_COLOR              "swap-color"
 #define GSM_SETTING_NET_IN_COLOR            "net-in-color"

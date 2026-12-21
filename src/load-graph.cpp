@@ -13,6 +13,7 @@
 #include <glibtop/netlist.h>
 
 #include "application.h"
+#include "gpu.h"
 #include "load-graph.h"
 #include "util.h"
 #include "legacy/gsm_color_button.h"
@@ -806,6 +807,32 @@ get_load (LoadGraph *graph)
 }
 
 static void
+get_gpu (LoadGraph *graph)
+{
+  const GpuSample sample = gpu_read ();
+  gchar *text;
+
+  graph->data[0][0] = sample.busy;
+
+  if (sample.clock != 0)
+    // Translators: GPU usage percentage and clock speed label: 95.7% · 300 MHz
+    text = g_strdup_printf (_("%.1f%% · %u MHz"), sample.busy * 100.0, sample.clock);
+  else
+    text = g_strdup_printf (_("%.1f%%"), sample.busy * 100.0);
+  gtk_label_set_text (graph->labels.gpu, text);
+  g_free (text);
+
+  if (sample.max_clock != 0)
+    {
+      // Translators: tooltip of the GPU usage label, %u is the fastest clock speed it can run at
+      text = g_strdup_printf (_("Time the GPU is awake, and its clock speed (up to %u MHz)"),
+                              sample.max_clock);
+      gtk_widget_set_tooltip_text (GTK_WIDGET (graph->labels.gpu), text);
+      g_free (text);
+    }
+}
+
+static void
 set_memory_label_and_picker (GtkLabel      *label,
                              GsmColorButton*picker,
                              guint64        used,
@@ -1234,6 +1261,10 @@ load_graph_update_data (LoadGraph *graph)
         get_load (graph);
         break;
 
+      case LOAD_GRAPH_GPU:
+        get_gpu (graph);
+        break;
+
       case LOAD_GRAPH_MEM:
         get_memory (graph);
         break;
@@ -1324,6 +1355,11 @@ LoadGraph::LoadGraph(guint type)
 
         break;
 
+      case LOAD_GRAPH_GPU:
+        n = 1;
+        labels.gpu = init_tnum_label (17, GTK_ALIGN_START);
+        break;
+
       case LOAD_GRAPH_MEM:
         n = 2;
         labels.memory = init_tnum_label (30, GTK_ALIGN_START);
@@ -1363,6 +1399,11 @@ LoadGraph::LoadGraph(guint type)
       case LOAD_GRAPH_CPU:
         memcpy (&colors[0], GsmApplication::get ()->config.cpu_color,
                 n * sizeof colors[0]);
+        gsm_graph_set_max_value (disp, 100);
+        break;
+
+      case LOAD_GRAPH_GPU:
+        colors[0] = GsmApplication::get ()->config.gpu_color;
         gsm_graph_set_max_value (disp, 100);
         break;
 
@@ -1421,6 +1462,9 @@ LoadGraph::~LoadGraph()
 void
 load_graph_start (LoadGraph *graph)
 {
+  if (graph->type == LOAD_GRAPH_GPU && !gpu_is_available ())
+    return;
+
   gsm_graph_start (GSM_GRAPH (graph->disp));
 }
 

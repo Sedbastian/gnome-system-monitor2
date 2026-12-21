@@ -12,6 +12,7 @@
 enum
 {
   LOAD_GRAPH_CPU,
+  LOAD_GRAPH_GPU,
   LOAD_GRAPH_MEM,
   LOAD_GRAPH_NET,
   LOAD_GRAPH_DISK
@@ -27,6 +28,7 @@ enum
 struct LoadGraphLabels
 {
   GtkLabel *cpu[GLIBTOP_NCPU];
+  GtkLabel *gpu;
   GtkLabel *memory;
   GtkLabel *swap;
   GtkLabel *net_in;
@@ -138,7 +140,7 @@ struct LoadGraph
 void
 load_graph_queue_draw (LoadGraph *g);
 
-/* Start load graph. */
+/* Start load graph. Does nothing for the GPU graph if there is no GPU to read. */
 void
 load_graph_start (LoadGraph *g);
 

@@ -8,6 +8,7 @@
     <property name="mode">horizontal</property>
     <widgets>
       <widget name="cpu_title"/>
+      <widget name="gpu_title"/>
       <widget name="mem_title"/>
       <widget name="net_title"/>
       <widget name="disk_title"/>
@@ -227,6 +228,60 @@
                                     <property name="can-focus">False</property>
                                     <property name="child">
                                       <object class="GtkBox" id="cpu_legend">
+                                        <property name="orientation">horizontal</property>
+                                        <property name="spacing">14</property>
+                                        <property name="halign">start</property>
+                                        <property name="valign">center</property>
+                                      </object>
+                                    </property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkExpander" id="gpu_expander">
+                            <property name="vexpand">True</property>
+                            <property name="expanded">True</property>
+                            <child>
+                              <object class="GtkBox" id="gpu_graph_box">
+                                <property name="hexpand">True</property>
+                                <property name="vexpand">True</property>
+                                <property name="orientation">vertical</property>
+                                <property name="margin-top">1</property>
+                              </object>
+                            </child>
+                            <child type="label">
+                              <object class="GtkBox" id="gpu_header">
+                                <property name="margin-start">6</property>
+                                <property name="spacing">12</property>
+                                <property name="hexpand">True</property>
+                                <child>
+                                  <object class="GtkBox" id="gpu_title">
+                                    <property name="valign">center</property>
+                                    <child>
+                                    <object class="GtkLabel" id="gpu_label">
+                                      <property name="halign">start</property>
+                                      <property name="valign">center</property>
+                                      <property name="label" translatable="yes">GPU</property>
+                                      <attributes>
+                                        <attribute name="weight" value="bold"/>
+                                      </attributes>
+                                    </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScrolledWindow" id="gpu_legend_scroller">
+                                    <property name="hscrollbar-policy">external</property>
+                                    <property name="vscrollbar-policy">never</property>
+                                    <property name="propagate-natural-width">True</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="valign">center</property>
+                                    <property name="can-focus">False</property>
+                                    <property name="child">
+                                      <object class="GtkBox" id="gpu_legend">
                                         <property name="orientation">horizontal</property>
                                         <property name="spacing">14</property>
                                         <property name="halign">start</property>
