@@ -29,6 +29,8 @@ struct LoadGraphLabels
 {
   GtkLabel *cpu[GLIBTOP_NCPU];
   GtkLabel *gpu;
+  GtkLabel *gpu_render;
+  GtkLabel *gpu_video;
   GtkLabel *memory;
   GtkLabel *swap;
   GtkLabel *net_in;

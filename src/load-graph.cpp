@@ -807,12 +807,31 @@ get_load (LoadGraph *graph)
 }
 
 static void
+set_gpu_engine_label (GtkLabel *label,
+                      double    load,
+                      bool      known)
+{
+  gchar *text = g_strdup_printf (_("%.1f%%"), load * 100.0);
+
+  gtk_label_set_text (label, text);
+  g_free (text);
+
+  /* The whole legend entry: swatch, name and value */
+  gtk_widget_set_visible (gtk_widget_get_parent (GTK_WIDGET (label)), known);
+}
+
+static void
 get_gpu (LoadGraph *graph)
 {
   const GpuSample sample = gpu_read ();
   gchar *text;
 
   graph->data[0][0] = sample.busy;
+  graph->data[0][1] = sample.engines ? sample.render : -1.0;
+  graph->data[0][2] = sample.engines ? sample.video : -1.0;
+
+  set_gpu_engine_label (graph->labels.gpu_render, sample.render, sample.engines);
+  set_gpu_engine_label (graph->labels.gpu_video, sample.video, sample.engines);
 
   if (sample.clock != 0)
     // Translators: GPU usage percentage and clock speed label: 95.7% · 300 MHz
@@ -1356,8 +1375,10 @@ LoadGraph::LoadGraph(guint type)
         break;
 
       case LOAD_GRAPH_GPU:
-        n = 1;
+        n = 3;
         labels.gpu = init_tnum_label (17, GTK_ALIGN_START);
+        labels.gpu_render = init_tnum_label (6, GTK_ALIGN_START);
+        labels.gpu_video = init_tnum_label (6, GTK_ALIGN_START);
         break;
 
       case LOAD_GRAPH_MEM:
@@ -1404,6 +1425,8 @@ LoadGraph::LoadGraph(guint type)
 
       case LOAD_GRAPH_GPU:
         colors[0] = GsmApplication::get ()->config.gpu_color;
+        colors[1] = GsmApplication::get ()->config.gpu_render_color;
+        colors[2] = GsmApplication::get ()->config.gpu_video_color;
         gsm_graph_set_max_value (disp, 100);
         break;
 

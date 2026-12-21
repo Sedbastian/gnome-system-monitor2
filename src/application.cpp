@@ -238,6 +238,16 @@ cb_color_changed (Gio::Settings& settings,
       gdk_rgba_parse (&app->config.gpu_color, color.c_str ());
       app->gpu_graph->colors.at (0) = app->config.gpu_color;
     }
+  else if (key == GSM_SETTING_GPU_RENDER_COLOR)
+    {
+      gdk_rgba_parse (&app->config.gpu_render_color, color.c_str ());
+      app->gpu_graph->colors.at (1) = app->config.gpu_render_color;
+    }
+  else if (key == GSM_SETTING_GPU_VIDEO_COLOR)
+    {
+      gdk_rgba_parse (&app->config.gpu_video_color, color.c_str ());
+      app->gpu_graph->colors.at (2) = app->config.gpu_video_color;
+    }
   else if (key == GSM_SETTING_MEM_COLOR)
     {
       gdk_rgba_parse (&app->config.mem_color, color.c_str ());
@@ -354,6 +364,14 @@ GsmApplication::load_settings ()
 
   gdk_rgba_parse (&config.gpu_color, gpu_color.empty () ? "#c061cb" : gpu_color.c_str ());
 
+  auto gpu_render_color = this->settings->get_string (GSM_SETTING_GPU_RENDER_COLOR);
+
+  gdk_rgba_parse (&config.gpu_render_color, gpu_render_color.empty () ? "#33d17a" : gpu_render_color.c_str ());
+
+  auto gpu_video_color = this->settings->get_string (GSM_SETTING_GPU_VIDEO_COLOR);
+
+  gdk_rgba_parse (&config.gpu_video_color, gpu_video_color.empty () ? "#ff7800" : gpu_video_color.c_str ());
+
   auto mem_color = this->settings->get_string (GSM_SETTING_MEM_COLOR);
 
   gdk_rgba_parse (&config.mem_color, mem_color.empty () ? "#000000ff0082" : mem_color.c_str ());
@@ -383,7 +401,7 @@ GsmApplication::load_settings ()
                 cb_color_changed (*this->settings.operator-> (), key, this);
               };
 
-  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_GPU_COLOR, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
+  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_GPU_COLOR, GSM_SETTING_GPU_RENDER_COLOR, GSM_SETTING_GPU_VIDEO_COLOR, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
     this->settings->signal_changed (k).connect (cbcc);
 }
 

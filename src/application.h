@@ -39,6 +39,8 @@ struct ProcConfig
     graph_history_points (0),
     graph_keep_all_history (false),
     gpu_color (),
+    gpu_render_color (),
+    gpu_video_color (),
     mem_color (),
     swap_color (),
     net_in_color (),
@@ -69,6 +71,8 @@ struct ProcConfig
   bool graph_keep_all_history;
   GdkRGBA cpu_color[GLIBTOP_NCPU];
   GdkRGBA gpu_color;
+  GdkRGBA gpu_render_color;
+  GdkRGBA gpu_video_color;
   GdkRGBA mem_color;
   GdkRGBA swap_color;
   GdkRGBA net_in_color;

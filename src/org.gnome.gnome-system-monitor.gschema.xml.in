@@ -153,6 +153,20 @@
       </summary>
     </key>
 
+    <key name="gpu-render-color" type="s">
+      <default>'#33d17a'
+      </default>
+      <summary>Default graph GPU 3D engine color
+      </summary>
+    </key>
+
+    <key name="gpu-video-color" type="s">
+      <default>'#ff7800'
+      </default>
+      <summary>Default graph GPU video engine color
+      </summary>
+    </key>
+
     <key name="mem-color" type="s">
       <default>'#e01b24'
       </default>

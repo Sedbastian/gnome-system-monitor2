@@ -225,6 +225,24 @@ cb_gpu_color_changed (GsmColorButton *cp,
 }
 
 static void
+cb_gpu_render_color_changed (GsmColorButton *cp,
+                             gpointer        data)
+{
+  GsmApplication *app = (GsmApplication *) data;
+
+  change_settings_color (*app->settings.operator-> (), GSM_SETTING_GPU_RENDER_COLOR, cp);
+}
+
+static void
+cb_gpu_video_color_changed (GsmColorButton *cp,
+                            gpointer        data)
+{
+  GsmApplication *app = (GsmApplication *) data;
+
+  change_settings_color (*app->settings.operator-> (), GSM_SETTING_GPU_VIDEO_COLOR, cp);
+}
+
+static void
 cb_mem_color_changed (GsmColorButton *cp,
                       gpointer        data)
 {
@@ -346,6 +364,33 @@ legend_add_total (GtkBuilder  *builder,
   gtk_box_append (box, GTK_WIDGET (value));
 }
 
+/* An entry for one of the lines of the GPU graph */
+static void
+legend_add_gpu (GsmApplication *app,
+                GtkBox         *legend,
+                guint           line,
+                const gchar    *name,
+                GtkLabel       *value,
+                GCallback       color_changed,
+                const gchar    *title_template)
+{
+  GtkBox *entry = legend_entry_new (legend);
+  GtkWidget *label = gtk_label_new (name);
+  GsmColorButton *color_picker = gsm_color_button_new (&app->gpu_graph->colors.at (line),
+                                                       GSMCP_TYPE_CPU);
+  gchar *title = g_strdup_printf (title_template, name);
+
+  gsm_color_button_set_title (color_picker, title);
+  g_free (title);
+  gtk_widget_set_valign (GTK_WIDGET (color_picker), GTK_ALIGN_CENTER);
+  g_signal_connect (G_OBJECT (color_picker), "color-set", color_changed, app);
+  gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
+
+  gtk_box_append (entry, GTK_WIDGET (color_picker));
+  gtk_box_append (entry, label);
+  gtk_box_append (entry, GTK_WIDGET (value));
+}
+
 static void
 create_sys_view (GsmApplication *app,
                  GtkBuilder     *builder)
@@ -437,24 +482,27 @@ create_sys_view (GsmApplication *app,
   gtk_widget_set_visible (GTK_WIDGET (gpu_expander), gpu_is_available ());
 
   gpu_graph = new LoadGraph (LOAD_GRAPH_GPU);
+  app->gpu_graph = gpu_graph;
   gtk_widget_set_size_request (GTK_WIDGET (load_graph_get_widget (gpu_graph)), -1, 70);
   gtk_box_prepend (gpu_graph_box,
                    GTK_WIDGET (load_graph_get_widget (gpu_graph)));
 
-  entry = legend_entry_new (GTK_BOX (gtk_builder_get_object (builder, "gpu_legend")));
+  GtkBox *gpu_legend = GTK_BOX (gtk_builder_get_object (builder, "gpu_legend"));
+  LoadGraphLabels *gpu_labels = load_graph_get_labels (gpu_graph);
 
-  color_picker = gsm_color_button_new (&gpu_graph->colors.at (0), GSMCP_TYPE_CPU);
-  gtk_widget_set_valign (GTK_WIDGET (color_picker), GTK_ALIGN_CENTER);
-  g_signal_connect (G_OBJECT (color_picker), "color-set",
-                    G_CALLBACK (cb_gpu_color_changed), app);
-  title_text = g_strdup_printf (title_template, _("GPU"));
-  gsm_color_button_set_title (color_picker, title_text);
-  g_free (title_text);
+  legend_add_gpu (app, gpu_legend, 0, _("Busy"), gpu_labels->gpu,
+                  G_CALLBACK (cb_gpu_color_changed), title_template);
+  // Translators: the part of the GPU that draws
+  legend_add_gpu (app, gpu_legend, 1, _("3D"), gpu_labels->gpu_render,
+                  G_CALLBACK (cb_gpu_render_color_changed), title_template);
+  // Translators: the part of the GPU that decodes and encodes video
+  legend_add_gpu (app, gpu_legend, 2, _("Video"), gpu_labels->gpu_video,
+                  G_CALLBACK (cb_gpu_video_color_changed), title_template);
 
-  gtk_box_append (entry, GTK_WIDGET (color_picker));
-  gtk_box_append (entry, GTK_WIDGET (load_graph_get_labels (gpu_graph)->gpu));
-
-  app->gpu_graph = gpu_graph;
+  gtk_widget_set_tooltip_text (GTK_WIDGET (gpu_labels->gpu_render),
+                               _("Time the GPU spends drawing or computing, for your own processes"));
+  gtk_widget_set_tooltip_text (GTK_WIDGET (gpu_labels->gpu_video),
+                               _("Time the GPU spends decoding or encoding video, for your own processes"));
 
   /** The memory box */
 
