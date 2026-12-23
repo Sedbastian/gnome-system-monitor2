@@ -194,6 +194,10 @@ std::string format_volume (guint64 size,
 std::string format_rate (guint64 rate,
                          bool    want_bits = false);
 
+/* Read the number that a file, like those in /sys, starts with */
+bool        read_number (const std::string &path,
+                         guint64           &value);
+
 std::string format_network (guint64 size);
 std::string format_network_rate (guint64 rate);
 

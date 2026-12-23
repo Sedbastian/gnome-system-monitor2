@@ -146,6 +146,13 @@
       </description>
     </key>
 
+    <key name="cpu-clock-color" type="s">
+      <default>'#ffffff'
+      </default>
+      <summary>Default graph CPU clock speed color
+      </summary>
+    </key>
+
     <key name="gpu-color" type="s">
       <default>'#c061cb'
       </default>

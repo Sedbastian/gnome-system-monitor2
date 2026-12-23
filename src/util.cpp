@@ -836,6 +836,23 @@ format_rate (guint64 rate,
 }
 
 
+bool
+read_number (const std::string &path,
+             guint64           &value)
+{
+  gchar *contents = NULL;
+
+  if (!g_file_get_contents (path.c_str (), &contents, NULL, NULL))
+    return false;
+
+  gchar *end = NULL;
+  value = g_ascii_strtoull (contents, &end, 10);
+  const bool ok = end != contents;
+  g_free (contents);
+
+  return ok;
+}
+
 std::string
 format_network (guint64 size)
 {

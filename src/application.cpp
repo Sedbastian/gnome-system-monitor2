@@ -233,7 +233,13 @@ cb_color_changed (Gio::Settings& settings,
 
   auto color = settings.get_string (key);
 
-  if (key == GSM_SETTING_GPU_COLOR)
+  if (key == GSM_SETTING_CPU_CLOCK_COLOR)
+    {
+      gdk_rgba_parse (&app->config.cpu_clock_color, color.c_str ());
+      if (app->cpu_graph->clock_line >= 0)
+        app->cpu_graph->colors.at (app->cpu_graph->clock_line) = app->config.cpu_clock_color;
+    }
+  else if (key == GSM_SETTING_GPU_COLOR)
     {
       gdk_rgba_parse (&app->config.gpu_color, color.c_str ());
       app->gpu_graph->colors.at (0) = app->config.gpu_color;
@@ -360,6 +366,10 @@ GsmApplication::load_settings ()
 
   apply_cpu_color_settings (*this->settings.operator-> (), this);
 
+  auto cpu_clock_color = this->settings->get_string (GSM_SETTING_CPU_CLOCK_COLOR);
+
+  gdk_rgba_parse (&config.cpu_clock_color, cpu_clock_color.empty () ? "#ffffff" : cpu_clock_color.c_str ());
+
   auto gpu_color = this->settings->get_string (GSM_SETTING_GPU_COLOR);
 
   gdk_rgba_parse (&config.gpu_color, gpu_color.empty () ? "#c061cb" : gpu_color.c_str ());
@@ -401,7 +411,7 @@ GsmApplication::load_settings ()
                 cb_color_changed (*this->settings.operator-> (), key, this);
               };
 
-  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_GPU_COLOR, GSM_SETTING_GPU_RENDER_COLOR, GSM_SETTING_GPU_VIDEO_COLOR, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
+  for (auto k : { GSM_SETTING_CPU_COLORS, GSM_SETTING_CPU_CLOCK_COLOR, GSM_SETTING_GPU_COLOR, GSM_SETTING_GPU_RENDER_COLOR, GSM_SETTING_GPU_VIDEO_COLOR, GSM_SETTING_MEM_COLOR, GSM_SETTING_SWAP_COLOR, GSM_SETTING_NET_IN_COLOR, GSM_SETTING_NET_OUT_COLOR, GSM_SETTING_DISK_READ_COLOR, GSM_SETTING_DISK_WRITE_COLOR })
     this->settings->signal_changed (k).connect (cbcc);
 }
 

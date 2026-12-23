@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "gpu.h"
+#include "util.h"
 
 namespace
 {
@@ -41,23 +42,6 @@ struct Engines
    the same client, and all of them show the same numbers. */
 typedef std::map<guint64, Engines> Clients;
 
-bool
-read_number (const std::string &path,
-             guint64           &value)
-{
-  gchar *contents = NULL;
-
-  if (!g_file_get_contents (path.c_str (), &contents, NULL, NULL))
-    return false;
-
-  gchar *end = NULL;
-  value = g_ascii_strtoull (contents, &end, 10);
-  const bool ok = end != contents;
-  g_free (contents);
-
-  return ok;
-}
-
 Gpu
 find_gpu ()
 {
@@ -85,10 +69,10 @@ find_gpu ()
 
         /* With RC6 turned off the counter stands still, and the GPU would
            look busy all the time. */
-        if (read_number (base + "rc6_enable", enabled) && enabled == 0)
+        if (procman::read_number (base + "rc6_enable", enabled) && enabled == 0)
           continue;
 
-        if (!read_number (base + "rc6_residency_ms", residency))
+        if (!procman::read_number (base + "rc6_residency_ms", residency))
           continue;
 
         gpu.rc6_path = base + "rc6_residency_ms";
@@ -285,7 +269,7 @@ gpu_read ()
   const Gpu &gpu = get_gpu ();
   guint64 value;
 
-  if (read_number (gpu.rc6_path, value))
+  if (procman::read_number (gpu.rc6_path, value))
     {
       const gint64 now = g_get_monotonic_time ();
       const gint64 elapsed = now - last_time;
@@ -307,9 +291,9 @@ gpu_read ()
         }
     }
 
-  if (read_number (gpu.clock_path, value))
+  if (procman::read_number (gpu.clock_path, value))
     sample.clock = value;
-  if (read_number (gpu.max_clock_path, value))
+  if (procman::read_number (gpu.max_clock_path, value))
     sample.max_clock = value;
 
   return sample;

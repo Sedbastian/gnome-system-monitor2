@@ -38,6 +38,7 @@ struct ProcConfig
     graph_data_points (0),
     graph_history_points (0),
     graph_keep_all_history (false),
+    cpu_clock_color (),
     gpu_color (),
     gpu_render_color (),
     gpu_video_color (),
@@ -70,6 +71,7 @@ struct ProcConfig
   int graph_history_points;
   bool graph_keep_all_history;
   GdkRGBA cpu_color[GLIBTOP_NCPU];
+  GdkRGBA cpu_clock_color;
   GdkRGBA gpu_color;
   GdkRGBA gpu_render_color;
   GdkRGBA gpu_video_color;

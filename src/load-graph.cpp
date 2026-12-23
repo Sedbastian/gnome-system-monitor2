@@ -13,6 +13,7 @@
 #include <glibtop/netlist.h>
 
 #include "application.h"
+#include "cpu-clock.h"
 #include "gpu.h"
 #include "load-graph.h"
 #include "util.h"
@@ -681,8 +682,7 @@ load_graph_draw (GtkDrawingArea* area,
 
   const double y_base = FRAME_WIDTH;
 
-  /* Draw every graph */
-  for (gint j = graph->n - 1; j >= 0; j--)
+  auto draw_line = [&](gint j, bool filled)
     {
       /* Set the color of the currently drawn graph */
       gdk_cairo_set_source_rgba (cr, &(graph->colors [j]));
@@ -714,7 +714,7 @@ load_graph_draw (GtkDrawingArea* area,
                            y_base + (1.0 - sample[j]) * graph->real_draw_height);
         }
 
-      if (drawStacked)
+      if (filled)
         {
           /* Draw the remaining outline of the area */
           /* Left bottom corner */
@@ -731,7 +731,16 @@ load_graph_draw (GtkDrawingArea* area,
         {
           cairo_stroke (cr);
         }
-    }
+    };
+
+  /* Draw every graph */
+  for (gint j = graph->n - 1; j >= 0; j--)
+    if (j != graph->clock_line)
+      draw_line (j, drawStacked);
+
+  /* The clock speed is not part of the stack: it goes over it */
+  if (graph->clock_line >= 0)
+    draw_line (graph->clock_line, false);
 }
 
 void
@@ -742,8 +751,30 @@ load_graph_reset (LoadGraph *graph)
 }
 
 static void
+get_cpu_clock (LoadGraph *graph)
+{
+  const CpuClock sample = cpu_clock_read ();
+  gchar *text;
+
+  if (sample.clock == 0)
+    {
+      graph->data[0][graph->clock_line] = -1.0;
+      gtk_label_set_text (graph->labels.cpu_clock, _("not available"));
+      return;
+    }
+
+  graph->data[0][graph->clock_line] = MIN (double (sample.clock) / sample.max_clock, 1.0);
+
+  // Translators: CPU clock speed label: 2900 MHz
+  text = g_strdup_printf (_("%u MHz"), sample.clock);
+  gtk_label_set_text (graph->labels.cpu_clock, text);
+  g_free (text);
+}
+
+static void
 get_load (LoadGraph *graph)
 {
+  const guint num_cpus = GsmApplication::get ()->config.num_cpus;
   guint i;
   glibtop_cpu cpu;
 
@@ -756,14 +787,14 @@ get_load (LoadGraph *graph)
                 return graph->cpu.times[graph->cpu.now ^ 1];
               };
 
-  if (graph->n == 1)
+  if (num_cpus == 1)
     {
       NOW ()[0][CPU_TOTAL] = cpu.total;
       NOW ()[0][CPU_USED] = cpu.user + cpu.nice + cpu.sys;
     }
   else
     {
-      for (i = 0; i < graph->n; i++)
+      for (i = 0; i < num_cpus; i++)
         {
           NOW ()[i][CPU_TOTAL] = cpu.xcpu_total[i];
           NOW ()[i][CPU_USED] = cpu.xcpu_user[i] + cpu.xcpu_nice[i]
@@ -778,7 +809,7 @@ get_load (LoadGraph *graph)
   // immediately
   bool drawStacked = graph->type == LOAD_GRAPH_CPU && GsmApplication::get ()->config.draw_stacked;
 
-  for (i = 0; i < graph->n; i++)
+  for (i = 0; i < num_cpus; i++)
     {
       float load;
       float total, used;
@@ -791,7 +822,7 @@ get_load (LoadGraph *graph)
       graph->data[0][i] = load;
       if (drawStacked)
         {
-          graph->data[0][i] /= graph->n;
+          graph->data[0][i] /= num_cpus;
           if (i > 0)
             graph->data[0][i] += graph->data[0][i - 1];
         }
@@ -804,6 +835,9 @@ get_load (LoadGraph *graph)
     }
 
   graph->cpu.now ^= 1;
+
+  if (graph->clock_line >= 0)
+    get_cpu_clock (graph);
 }
 
 static void
@@ -1334,6 +1368,7 @@ LoadGraph::LoadGraph(guint type)
   :
   indent (18.0),
   n (0),
+  clock_line (-1),
   type (type),
   speed (GsmApplication::get ()->config.graph_update_interval),
   num_points (std::max (GsmApplication::get ()->config.graph_history_points,
@@ -1371,6 +1406,12 @@ LoadGraph::LoadGraph(guint type)
 
         for (guint i = 0; i < G_N_ELEMENTS (labels.cpu); ++i)
           labels.cpu[i] = make_tnum_label ();
+
+        if (cpu_clock_is_available ())
+          {
+            clock_line = n++;
+            labels.cpu_clock = init_tnum_label (8, GTK_ALIGN_START);
+          }
 
         break;
 
@@ -1419,7 +1460,9 @@ LoadGraph::LoadGraph(guint type)
     {
       case LOAD_GRAPH_CPU:
         memcpy (&colors[0], GsmApplication::get ()->config.cpu_color,
-                n * sizeof colors[0]);
+                GsmApplication::get ()->config.num_cpus * sizeof colors[0]);
+        if (clock_line >= 0)
+          colors[clock_line] = GsmApplication::get ()->config.cpu_clock_color;
         gsm_graph_set_max_value (disp, 100);
         break;
 

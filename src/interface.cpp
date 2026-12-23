@@ -41,6 +41,7 @@
 #include "load-graph.h"
 #include "util.h"
 #include "disks.h"
+#include "cpu-clock.h"
 #include "gpu.h"
 #include "settings-keys.h"
 #include "legacy/gsm_color_button.h"
@@ -216,6 +217,15 @@ change_settings_color (Gio::Settings&  settings,
 }
 
 static void
+cb_cpu_clock_color_changed (GsmColorButton *cp,
+                            gpointer        data)
+{
+  GsmApplication *app = (GsmApplication *) data;
+
+  change_settings_color (*app->settings.operator-> (), GSM_SETTING_CPU_CLOCK_COLOR, cp);
+}
+
+static void
 cb_gpu_color_changed (GsmColorButton *cp,
                       gpointer        data)
 {
@@ -364,19 +374,20 @@ legend_add_total (GtkBuilder  *builder,
   gtk_box_append (box, GTK_WIDGET (value));
 }
 
-/* An entry for one of the lines of the GPU graph */
+/* An entry for one of the lines of a graph */
 static void
-legend_add_gpu (GsmApplication *app,
-                GtkBox         *legend,
-                guint           line,
-                const gchar    *name,
-                GtkLabel       *value,
-                GCallback       color_changed,
-                const gchar    *title_template)
+legend_add_line (GsmApplication *app,
+                 LoadGraph      *graph,
+                 GtkBox         *legend,
+                 guint           line,
+                 const gchar    *name,
+                 GtkLabel       *value,
+                 GCallback       color_changed,
+                 const gchar    *title_template)
 {
   GtkBox *entry = legend_entry_new (legend);
   GtkWidget *label = gtk_label_new (name);
-  GsmColorButton *color_picker = gsm_color_button_new (&app->gpu_graph->colors.at (line),
+  GsmColorButton *color_picker = gsm_color_button_new (&graph->colors.at (line),
                                                        GSMCP_TYPE_CPU);
   gchar *title = g_strdup_printf (title_template, name);
 
@@ -427,6 +438,22 @@ create_sys_view (GsmApplication *app,
                    GTK_WIDGET (load_graph_get_widget (cpu_graph)));
 
   GtkBox*cpu_legend = GTK_BOX (gtk_builder_get_object (builder, "cpu_legend"));
+
+  /* The clock speed goes first, to stay in view however many cores follow */
+  if (cpu_graph->clock_line >= 0)
+    {
+      GtkLabel *clock_label = load_graph_get_labels (cpu_graph)->cpu_clock;
+
+      // Translators: the clock speed of the CPU
+      legend_add_line (app, cpu_graph, cpu_legend, cpu_graph->clock_line, _("Clock"), clock_label,
+                       G_CALLBACK (cb_cpu_clock_color_changed), title_template);
+
+      // Translators: tooltip of the CPU clock speed label, %u is the fastest it can run at
+      label_text = g_strdup_printf (_("Clock speed of the fastest core (up to %u MHz)"),
+                                    cpu_clock_read ().max_clock);
+      gtk_widget_set_tooltip_text (GTK_WIDGET (clock_label), label_text);
+      g_free (label_text);
+    }
 
   /* Past a handful of cores the per-core name stops fitting on the title row,
      so it moves to a tooltip and only the swatch and the value are shown. */
@@ -490,14 +517,14 @@ create_sys_view (GsmApplication *app,
   GtkBox *gpu_legend = GTK_BOX (gtk_builder_get_object (builder, "gpu_legend"));
   LoadGraphLabels *gpu_labels = load_graph_get_labels (gpu_graph);
 
-  legend_add_gpu (app, gpu_legend, 0, _("Busy"), gpu_labels->gpu,
-                  G_CALLBACK (cb_gpu_color_changed), title_template);
+  legend_add_line (app, gpu_graph, gpu_legend, 0, _("Busy"), gpu_labels->gpu,
+                   G_CALLBACK (cb_gpu_color_changed), title_template);
   // Translators: the part of the GPU that draws
-  legend_add_gpu (app, gpu_legend, 1, _("3D"), gpu_labels->gpu_render,
-                  G_CALLBACK (cb_gpu_render_color_changed), title_template);
+  legend_add_line (app, gpu_graph, gpu_legend, 1, _("3D"), gpu_labels->gpu_render,
+                   G_CALLBACK (cb_gpu_render_color_changed), title_template);
   // Translators: the part of the GPU that decodes and encodes video
-  legend_add_gpu (app, gpu_legend, 2, _("Video"), gpu_labels->gpu_video,
-                  G_CALLBACK (cb_gpu_video_color_changed), title_template);
+  legend_add_line (app, gpu_graph, gpu_legend, 2, _("Video"), gpu_labels->gpu_video,
+                   G_CALLBACK (cb_gpu_video_color_changed), title_template);
 
   gtk_widget_set_tooltip_text (GTK_WIDGET (gpu_labels->gpu_render),
                                _("Time the GPU spends drawing or computing, for your own processes"));

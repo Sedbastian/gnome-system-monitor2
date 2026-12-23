@@ -28,6 +28,7 @@ enum
 struct LoadGraphLabels
 {
   GtkLabel *cpu[GLIBTOP_NCPU];
+  GtkLabel *cpu_clock;
   GtkLabel *gpu;
   GtkLabel *gpu_render;
   GtkLabel *gpu_video;
@@ -80,7 +81,11 @@ struct LoadGraph
 
   double indent;
 
+  /* Lines in the graph */
   guint n;
+  /* In the CPU graph, the line with the clock speed: the one after those of
+     the cores. -1 if there is none. */
+  gint clock_line;
   gint type;
   guint speed;
   /* The samples kept, of which gsm_graph_get_num_points () are on screen */
